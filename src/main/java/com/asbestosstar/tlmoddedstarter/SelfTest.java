@@ -83,10 +83,12 @@ public final class SelfTest {
 			assertTrue(cpIndex >= 0, "classpath option");
 			List<String> cp = java.util.Arrays
 					.asList(command.get(cpIndex + 1).split(java.util.regex.Pattern.quote(java.io.File.pathSeparator)));
-			assertEquals(app.toString(), cp.get(0), "TLauncher application first");
-			assertEquals(wrapper.toString(), cp.get(1), "TLModLoader wrapper second");
-			assertEquals(asm.toString(), cp.get(2), "TLModLoader dependency before TLauncher dependencies");
-			assertEquals(oldDependency.toString(), cp.get(3), "existing TLauncher dependency retained");
+			assertEquals(java.util.Arrays.asList(wrapper.toString(), asm.toString()), cp,
+					"only TLModLoader and its dependencies on the JVM classpath");
+			assertTrue(command.contains("-Dtlmodloader.launcherClasspath=" + app + java.io.File.pathSeparator
+					+ oldDependency), "launcher and dependencies on the transforming classpath");
+			assertTrue(command.contains("-Dtlmodloader.launcherMainClass=original.Main"),
+					"wrapper receives the original main class");
 			assertEquals(TLModLoaderManager.DEFAULT_WRAPPER_MAIN_CLASS, command.get(cpIndex + 2),
 					"LaunchWrapper main class");
 
@@ -101,7 +103,21 @@ public final class SelfTest {
 			assertEquals("access-widener", dependencies.get(7).getArtifact(), "access widener dependency");
 			assertEquals("fabric-loader", dependencies.get(8).getArtifact(), "Fabric Loader runtime dependency");
 			assertEquals("gson", dependencies.get(9).getArtifact(), "Gson runtime dependency");
-			assertEquals("1.0.4", config.get("tlmodloader.version"), "default TLModLoader release");
+			assertEquals("1.0.5", config.get("tlmodloader.version"), "default TLModLoader release");
+			String github = "https://github.com/TLauncherModding/tlmodloader/releases/download/v1.0.5/tlmodloader-1.0.5.jar";
+			assertEquals(github, config.expand(config.get("tlmodloader.url")), "GitHub wrapper download");
+			Path oldConfig = temp.resolve("old.properties");
+			String legacy = "https://repo1.maven.org/maven2/com/asbestosstar/tlmodloader/${version}/tlmodloader-${version}.jar";
+			Files.write(oldConfig, java.util.Collections.singletonList("tlmodloader.url=" + legacy));
+			StarterConfig migrated = StarterConfig.load(oldConfig);
+			assertEquals(github, migrated.expand(migrated.get("tlmodloader.url")), "legacy wrapper URL migration");
+			String custom = "https://mirror.example/tlmodloader-${version}.jar";
+			Files.write(oldConfig, java.util.Collections.singletonList("tlmodloader.url=" + custom));
+			assertEquals(custom, StarterConfig.load(oldConfig).get("tlmodloader.url"), "custom wrapper URL preserved");
+			String release = "{\"tag_name\":\"v1.0.6\",\"assets\":[{\"name\":\"tlmodloader-1.0.6.jar\",\"state\":\"uploaded\"}]}";
+			assertEquals("1.0.6", UpdateManager.loaderReleaseVersion(release), "GitHub update with wrapper asset");
+			assertEquals("", UpdateManager.loaderReleaseVersion(release.replace("uploaded", "new")),
+					"ignore incomplete releases");
 		} finally {
 			if (previousHome == null)
 				System.clearProperty("user.home");

@@ -1,18 +1,12 @@
 package com.asbestosstar.tlmoddedstarter;
 
 import java.util.Map;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 /**
  * Checks starter and TLModLoader releases; it never installs without an
  * explicit choice.
  */
 public final class UpdateManager {
-	private static final Pattern RELEASE = Pattern.compile("<release>\\s*([^<]+)\\s*</release>",
-			Pattern.CASE_INSENSITIVE);
-	private static final Pattern LATEST = Pattern.compile("<latest>\\s*([^<]+)\\s*</latest>", Pattern.CASE_INSENSITIVE);
-
 	private final StarterConfig config;
 	private final HttpClientLite http;
 	private final OptionalUpdatePrompter prompts;
@@ -46,10 +40,7 @@ public final class UpdateManager {
 		if (!prompts.mayPrompt("tlmodloader"))
 			return;
 		try {
-			String xml = http.getText(config.get("updates.tlmodloader.metadataUrl"));
-			String latest = match(RELEASE, xml);
-			if (latest.isEmpty())
-				latest = match(LATEST, xml);
+			String latest = loaderReleaseVersion(http.getText(config.get("updates.tlmodloader.url")));
 			String current = config.get("tlmodloader.version", StarterConfig.DEFAULT_TLMODLOADER_VERSION);
 			if (!latest.isEmpty() && VersionUtil.compare(latest, current) > 0 && prompts.prompt("tlmodloader",
 					"TLModLoader", current, latest) == OptionalUpdatePrompter.Choice.UPDATE) {
@@ -62,8 +53,20 @@ public final class UpdateManager {
 		}
 	}
 
-	private static String match(Pattern pattern, String text) {
-		Matcher m = pattern.matcher(text == null ? "" : text);
-		return m.find() ? m.group(1).trim() : "";
+	static String loaderReleaseVersion(String response) {
+		Map<String, Object> release = MiniJson.object(MiniJson.parse(response));
+		String tag = MiniJson.string(release, "tag_name", "");
+		if (!tag.matches("v[0-9]+\\.[0-9]+\\.[0-9]+") || MiniJson.booleanValue(release, "draft", false)
+				|| MiniJson.booleanValue(release, "prerelease", false))
+			return "";
+		String version = tag.substring(1);
+		String fileName = "tlmodloader-" + version + ".jar";
+		for (Object item : MiniJson.array(release.get("assets"))) {
+			Map<String, Object> asset = MiniJson.object(item);
+			if (fileName.equals(MiniJson.string(asset, "name", ""))
+					&& "uploaded".equals(MiniJson.string(asset, "state", "")))
+				return version;
+		}
+		return "";
 	}
 }

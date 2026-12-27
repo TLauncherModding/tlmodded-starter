@@ -1,6 +1,9 @@
 package com.asbestosstar.tlmoddedstarter;
 
 import java.awt.GraphicsEnvironment;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Paths;
 import javax.swing.JOptionPane;
 
 /** Java 21+ orchestration core. */
@@ -9,12 +12,23 @@ public final class CoreMain {
 	}
 
 	public static void main(String[] args) {
-		int exit = run(args);
+		int exit = run(args, CoreMain::signalStartupFinished);
 		if (exit != 0)
 			System.exit(exit);
 	}
 
-	static int run(String[] args) {
+	private static void signalStartupFinished() {
+		String marker = System.getProperty(BootstrapMain.STARTUP_MARKER);
+		if (marker != null) {
+			try {
+				Files.deleteIfExists(Paths.get(marker));
+			} catch (IOException | RuntimeException e) {
+				Log.error("Could not signal end of startup", e);
+			}
+		}
+	}
+
+	static int run(String[] args, Runnable startupFinished) {
 		CliOptions options = CliOptions.parse(args);
 		AppPaths paths = AppPaths.detect(options.getConfigPath());
 		StarterConfig config = null;
@@ -59,8 +73,9 @@ public final class CoreMain {
 			TLModLoaderManager modLoader = new TLModLoaderManager(paths, config, http);
 			TLModLoaderInstallation modLoaderInstallation = modLoader.prepare(offline);
 			return new Launcher(paths, config, runtime).launch(installation, modLoaderInstallation,
-					options.getLauncherArguments());
+					options.getLauncherArguments(), startupFinished);
 		} catch (Throwable e) {
+			startupFinished.run();
 			Log.error("Startup failed", e);
 			String message = i18n == null ? String.valueOf(e.getMessage())
 					: i18n.get("startup.failed", String.valueOf(e.getMessage()));

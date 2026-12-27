@@ -1,16 +1,19 @@
 package com.asbestosstar.tlmoddedstarter;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Java 8-compatible entry point that locates Java 21+ and relaunches the core
  * when necessary.
  */
 public final class BootstrapMain {
+	static final String STARTUP_MARKER = "tlmodded.startupMarker";
 	private BootstrapMain() {
 	}
 
@@ -21,11 +24,12 @@ public final class BootstrapMain {
 	}
 
 	static int run(String[] args) {
-		try {
-			CliOptions options = CliOptions.parse(args);
+		CliOptions options = CliOptions.parse(args);
+		try (StartupSplash splash = StartupSplash.open(options)) {
 			AppPaths paths = AppPaths.detect(options.getConfigPath());
 			StarterConfig config = StarterConfig.load(paths.getConfigFile());
 			I18n i18n = new I18n(config.locale());
+			splash.localize(i18n);
 			if (options.isHelp()) {
 				printHelp(i18n);
 				return 0;
@@ -41,26 +45,48 @@ public final class BootstrapMain {
 			Log.info("Using " + runtime);
 			int currentMajor = VersionUtil.javaMajor(System.getProperty("java.version"));
 			if (currentMajor >= finder.getMinimum()) {
-				return CoreMain.run(args);
+				return CoreMain.run(args, splash::close);
 			}
-			return relaunch(runtime, args);
+			return relaunch(runtime, args, splash);
 		} catch (Throwable e) {
 			e.printStackTrace(System.err);
 			return 1;
 		}
 	}
 
-	private static int relaunch(JavaRuntime runtime, String[] originalArgs) throws Exception {
+	private static int relaunch(JavaRuntime runtime, String[] originalArgs, StartupSplash splash) throws Exception {
+		// The parent owns the window even when preparation runs under another JVM.
+		Path marker = splash.isOpen() ? Files.createTempFile("tlmodded-startup-", ".pending") : null;
+		try {
+			return runCoreProcess(runtime, originalArgs, splash, marker);
+		} finally {
+			if (marker != null)
+				Files.deleteIfExists(marker);
+		}
+	}
+
+	private static int runCoreProcess(JavaRuntime runtime, String[] originalArgs, StartupSplash splash, Path marker)
+			throws Exception {
 		List<String> command = new ArrayList<String>();
 		command.add(runtime.getExecutable().toString());
 		command.add("-Dtlmodded.relaunched=true");
+		if (marker != null)
+			command.add("-D" + STARTUP_MARKER + "=" + marker.toAbsolutePath());
 		command.add("-cp");
 		command.add(System.getProperty("java.class.path"));
 		command.add(CoreMain.class.getName());
 		command.addAll(Arrays.asList(originalArgs));
 		ProcessBuilder builder = new ProcessBuilder(command);
 		builder.inheritIO();
-		return builder.start().waitFor();
+		Process child = builder.start();
+		if (marker != null) {
+			while (Files.exists(marker)) {
+				if (child.waitFor(100, TimeUnit.MILLISECONDS))
+					return child.exitValue();
+			}
+			splash.close();
+		}
+		return child.waitFor();
 	}
 
 	static Path ownJarOrClasspathEntry() {

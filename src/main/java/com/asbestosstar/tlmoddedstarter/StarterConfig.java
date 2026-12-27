@@ -19,9 +19,16 @@ import java.util.Properties;
  * folder.
  */
 public final class StarterConfig {
-	public static final String STARTER_VERSION = "0.1.6";
-	public static final String DEFAULT_TLMODLOADER_VERSION = "1.0.4";
-	public static final String DEFAULT_TLMODLOADER_URL = "https://repo1.maven.org/maven2/com/asbestosstar/tlmodloader/${version}/tlmodloader-${version}.jar";
+	public static final String STARTER_VERSION = starterVersion();
+
+	private static String starterVersion() {
+		String version = StarterConfig.class.getPackage().getImplementationVersion();
+		return version == null ? "0.0.0-dev" : version;
+	}
+	public static final String DEFAULT_TLMODLOADER_VERSION = "1.0.5";
+	public static final String DEFAULT_TLMODLOADER_URL = "https://github.com/TLauncherModding/tlmodloader/releases/download/v${version}/tlmodloader-${version}.jar";
+
+	private static final String LEGACY_TLMODLOADER_URL = "https://repo1.maven.org/maven2/com/asbestosstar/tlmodloader/${version}/tlmodloader-${version}.jar";
 
 	private final Path path;
 	private final Properties properties;
@@ -41,6 +48,8 @@ public final class StarterConfig {
 					p.setProperty(name, loaded.getProperty(name));
 			}
 		}
+		if (LEGACY_TLMODLOADER_URL.equals(p.getProperty("tlmodloader.url").trim()))
+			p.setProperty("tlmodloader.url", DEFAULT_TLMODLOADER_URL);
 		StarterConfig config = new StarterConfig(path, p);
 		if (!Files.exists(path))
 			config.save();
@@ -90,8 +99,8 @@ public final class StarterConfig {
 		p.setProperty("updates.starter.snoozeUntil", "0");
 		p.setProperty("updates.tlauncher.never", "false");
 		p.setProperty("updates.tlauncher.snoozeUntil", "0");
-		p.setProperty("updates.tlmodloader.metadataUrl",
-				"https://repo1.maven.org/maven2/com/asbestosstar/tlmodloader/maven-metadata.xml");
+		p.setProperty("updates.tlmodloader.url",
+				"https://api.github.com/repos/TLauncherModding/tlmodloader/releases/latest");
 		p.setProperty("updates.tlmodloader.never", "false");
 		p.setProperty("updates.tlmodloader.snoozeUntil", "0");
 

@@ -26,6 +26,11 @@ public final class Launcher {
 
 	public int launch(TLauncherInstallation installation, TLModLoaderInstallation modLoader, List<String> passthrough)
 			throws IOException, InterruptedException {
+		return launch(installation, modLoader, passthrough, () -> {});
+	}
+
+	int launch(TLauncherInstallation installation, TLModLoaderInstallation modLoader, List<String> passthrough,
+			Runnable startupFinished) throws IOException, InterruptedException {
 		List<String> command = buildCommand(installation, modLoader, passthrough);
 		Log.info("Starting TLauncher " + installation.getVersion() + " with Java " + java.getMajorVersion()
 				+ (modLoader == null ? " without TLModLoader"
@@ -34,6 +39,7 @@ public final class Launcher {
 		builder.directory(paths.getWorkDirectory().toFile());
 		builder.inheritIO();
 		Process process = builder.start();
+		startupFinished.run();
 		if (config.getBoolean("tlauncher.waitForExit", false))
 			return process.waitFor();
 		return 0;
@@ -45,8 +51,17 @@ public final class Launcher {
 		command.add(java.getExecutable().toString());
 		command.addAll(installation.getJvmArguments());
 
+		List<String> classpath = installation.getClasspath();
+		if (modLoader != null) {
+			// Keep launcher classes and dependencies out of the JVM application loader.
+			command.add("-Dtlmodloader.launcherClasspath=" + join(classpath, File.pathSeparator));
+			command.add("-Dtlmodloader.launcherMainClass=" + installation.getMainClass());
+			classpath = new ArrayList<String>();
+			for (Path entry : modLoader.getClasspath())
+				classpath.add(entry.toAbsolutePath().toString());
+		}
 		command.add("-cp");
-		command.add(join(mergedClasspath(installation, modLoader), File.pathSeparator));
+		command.add(join(classpath, File.pathSeparator));
 		command.add(modLoader == null ? installation.getMainClass() : modLoader.getMainClass());
 
 		Map<String, String> values = placeholders(installation);
@@ -54,26 +69,6 @@ public final class Launcher {
 			command.add(substitute(arg, values));
 		command.addAll(passthrough);
 		return command;
-	}
-
-	static List<String> mergedClasspath(TLauncherInstallation installation, TLModLoaderInstallation modLoader) {
-		List<String> original = installation.getClasspath();
-		List<String> result = new ArrayList<String>();
-
-		// Keep the TLauncher application JAR first, then insert LaunchWrapper and its
-		// exact libraries before TLauncher's remaining dependency set.
-		int firstDependency = 0;
-		if (!original.isEmpty()) {
-			result.add(original.get(0));
-			firstDependency = 1;
-		}
-		if (modLoader != null) {
-			for (Path entry : modLoader.getClasspath())
-				result.add(entry.toAbsolutePath().toString());
-		}
-		for (int i = firstDependency; i < original.size(); i++)
-			result.add(original.get(i));
-		return result;
 	}
 
 	private Map<String, String> placeholders(TLauncherInstallation installation) {

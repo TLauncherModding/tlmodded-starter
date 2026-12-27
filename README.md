@@ -2,7 +2,7 @@
 
 A clean, dependency-free, FOSS starter for TLauncher. It uses a Java 21+ runtime already installed on the computer and starts TLauncher with TLModLoader enabled by default.
 
-Repository target: `https://github.com/TLauncherModding/tlmodded-starter`
+Download the runnable `tlmodded-starter-<version>.jar` from [GitHub Releases](https://github.com/TLauncherModding/tlmodded-starter/releases/latest).
 
 ## Important behaviour
 
@@ -24,7 +24,7 @@ Repository target: `https://github.com/TLauncherModding/tlmodded-starter`
 
 ```sh
 mvn -Pdev package
-java -jar target/tlmodded-starter-0.1.7.jar --self-test
+java -jar target/tlmodded-starter-0.1.8.jar --self-test
 ```
 
 The classes target Java 8 bytecode so the first-stage runtime finder can run on older Java installations. Normal startup work and TLauncher itself are required to run under Java 21+.
@@ -32,8 +32,10 @@ The classes target Java 8 bytecode so the first-stage runtime finder can run on 
 ## Run
 
 ```sh
-java -jar target/tlmodded-starter-0.1.7.jar
+java -jar target/tlmodded-starter-0.1.8.jar
 ```
+
+On desktops, a loading window appears as soon as the Starter opens. It stays visible while the Starter finds Java, checks updates, and prepares the installation, then closes when the TLauncher process starts. Headless runs and informational commands do not show the window.
 
 Useful options:
 
@@ -53,7 +55,7 @@ Useful options:
 Use the following option to force one launch without JavaFX:
 
 ```sh
-java -jar target/tlmodded-starter-0.1.7.jar --no-javafx
+java -jar target/tlmodded-starter-0.1.8.jar --no-javafx
 ```
 
 `--no-javafx` removes every `javafx-*.jar` entry and JavaFX-specific module-opening argument from the active TLauncher command. It also sets `-Dtlmodded.noJavaFx=true`, allowing TLModLoader modules to detect that JavaFX is unavailable. The setting is **only for that run**: it does not delete JavaFX files and does not overwrite the complete saved TLauncher classpath.
@@ -94,8 +96,8 @@ tlauncher.appArgs=
 tlauncher.javafxRepositoryBases=https://repo1.maven.org/maven2/
 
 tlmodloader.enabled=true
-tlmodloader.version=1.0.4
-tlmodloader.url=https://repo1.maven.org/maven2/com/asbestosstar/tlmodloader/${version}/tlmodloader-${version}.jar
+tlmodloader.version=1.0.5
+tlmodloader.url=https://github.com/TLauncherModding/tlmodloader/releases/download/v${version}/tlmodloader-${version}.jar
 tlmodloader.wrapperMainClass=com.asbestosstar.tlmodloader.TLLaunchWrapper
 tlmodloader.mavenCentralBase=https://repo1.maven.org/maven2/
 tlmodloader.fabricMavenBase=https://maven.fabricmc.net/
@@ -106,9 +108,12 @@ tlmodloader.accessWidener.version=2.1.0
 tlmodloader.sha256=
 
 updates.enabled=true
+updates.tlmodloader.url=https://api.github.com/repos/TLauncherModding/tlmodloader/releases/latest
 ```
 
 `tlauncher.jar` and `tlauncher.classpath` provide an explicit escape hatch for unusual or manually managed installations.
+
+The wrapper JAR comes from the [TLModLoader GitHub Releases](https://github.com/TLauncherModding/tlmodloader/releases) asset `tlmodloader-<version>.jar` on tag `v<version>`. The matching asset must exist for a fresh install; cached JARs still work offline. The old built-in Maven Central wrapper URL is migrated automatically, and custom `tlmodloader.url` values are preserved. Optional loader update checks now use GitHub release metadata (`updates.tlmodloader.url`). Loader libraries still come from Maven Central and Fabric Maven.
 
 The only TLModLoader toggle is `tlmodloader.enabled`. When enabled, the starter always uses `com.asbestosstar.tlmodloader.TLLaunchWrapper` as the application main class.
 
@@ -208,6 +213,12 @@ On 64-bit SPARC Solaris, SunOS, and illumos, the starter uses the [unofficial Op
 - TLModLoader can be SHA-256 pinned through configuration.
 - Downloads use a temporary `.part` file and an atomic move where the file system supports it.
 - No telemetry, advertisements, account collection, or bundled runtime management is implemented.
+
+## Publishing on GitHub
+
+After merging the release workflow and version bump, push a `v<version>` tag matching the version in `pom.xml`. GitHub Actions builds and tests the Starter, then attaches `tlmodded-starter-<version>.jar` to the release.
+
+Publish the TLModLoader version pinned by Starter **first**. For Starter `v0.1.8`, confirm that `tlmodloader-1.0.5.jar` is downloadable from TLModLoader release `v1.0.5` before pushing the Starter tag. A fresh installation requires that asset.
 
 ## Project status
 

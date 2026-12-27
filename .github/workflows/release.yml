@@ -1,0 +1,60 @@
+name: Publish TLModded Starter GitHub Release
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+      - name: Verify release tag
+        id: release
+        shell: bash
+        run: |
+          version=$(mvn -B -ntp -q help:evaluate -Dexpression=project.version -DforceStdout)
+          if [[ ! $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ || "$GITHUB_REF_NAME" != "v$version" ]]; then
+            echo 'Release tag must match the project version in pom.xml.' >&2
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Package and self-test Starter
+        env:
+          RELEASE_VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          mvn -B -ntp package
+          java -Djava.awt.headless=true -jar "target/tlmodded-starter-$RELEASE_VERSION.jar" --self-test
+      - uses: actions/upload-artifact@v4
+        with:
+          name: starter-release-jar
+          path: target/tlmodded-starter-${{ steps.release.outputs.version }}.jar
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: starter-release-jar
+      - name: Create GitHub release with runnable Starter JAR
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" "tlmodded-starter-${GITHUB_REF_NAME#v}.jar" \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes
