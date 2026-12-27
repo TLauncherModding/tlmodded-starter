@@ -2,7 +2,7 @@
 
 A clean, dependency-free, FOSS starter for TLauncher. It uses a Java 21+ runtime already installed on the computer and starts TLauncher with TLModLoader enabled by default.
 
-Download the runnable `tlmodded-starter-<version>.jar` from [GitHub Releases](https://github.com/TLauncherModding/tlmodded-starter/releases/latest).
+Download the runnable `tlmodded-starter-<version>.jar` from the **Assets** section of the latest [GitHub release](https://github.com/TLauncherModding/tlmodded-starter/releases/latest).
 
 ## Important behaviour
 
