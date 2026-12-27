@@ -19,8 +19,8 @@ import java.util.Properties;
  * folder.
  */
 public final class StarterConfig {
-	public static final String STARTER_VERSION = "0.1.4";
-	public static final String DEFAULT_TLMODLOADER_VERSION = "1.0.1";
+	public static final String STARTER_VERSION = "0.1.6";
+	public static final String DEFAULT_TLMODLOADER_VERSION = "1.0.3";
 	public static final String DEFAULT_TLMODLOADER_URL = "https://repo1.maven.org/maven2/com/asbestosstar/tlmodloader/${version}/tlmodloader-${version}.jar";
 
 	private final Path path;
@@ -77,7 +77,9 @@ public final class StarterConfig {
 		p.setProperty("tlmodloader.mavenCentralBase", "https://repo1.maven.org/maven2/");
 		p.setProperty("tlmodloader.fabricMavenBase", "https://maven.fabricmc.net/");
 		p.setProperty("tlmodloader.asm.version", "9.10.1");
-		p.setProperty("tlmodloader.spongeMixin.version", "0.17.2+mixin.0.8.7");
+		p.setProperty("tlmodloader.spongeMixin.version", "0.17.3+mixin.0.8.7");
+		p.setProperty("tlmodloader.fabricLoader.version", "0.16.2");
+		p.setProperty("tlmodloader.gson.version", "2.13.2");
 		p.setProperty("tlmodloader.mixinExtras.version", "0.5.4");
 		p.setProperty("tlmodloader.accessWidener.version", "2.1.0");
 

@@ -32,8 +32,14 @@ public final class TLauncherManager {
 	private final HttpClientLite http;
 	private final I18n i18n;
 	private final OptionalUpdatePrompter prompts;
+	private final int javaMajor;
 
 	public TLauncherManager(AppPaths paths, StarterConfig config, HttpClientLite http, I18n i18n) {
+		this(paths, config, http, i18n, VersionUtil.javaMajor(System.getProperty("java.version")));
+	}
+
+	TLauncherManager(AppPaths paths, StarterConfig config, HttpClientLite http, I18n i18n, int javaMajor) {
+		this.javaMajor = javaMajor;
 		this.paths = paths;
 		this.config = config;
 		this.http = http;
@@ -405,6 +411,15 @@ public final class TLauncherManager {
 			Log.warn(
 					"JavaFX disabled for this run by --no-javafx. Some launcher panels or modules may use fallbacks or lose features.");
 			return withoutJavaFx(installation);
+		}
+
+		if (SolarisSparcJavaFx.supports(paths.getPlatform(), System.getProperty("os.arch"))) {
+			try {
+				return SolarisSparcJavaFx.prepare(installation, paths.getWorkDirectory(), http, offline, javaMajor);
+			} catch (IOException failure) {
+				Log.warn("Solaris SPARC64 JavaFX unavailable; starting without JavaFX: " + failure.getMessage());
+				return withoutJavaFx(installation);
+			}
 		}
 
 		if (!hasJavaFx) {

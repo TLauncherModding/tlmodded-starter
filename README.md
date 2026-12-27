@@ -24,7 +24,7 @@ Repository target: `https://github.com/TLauncherModding/tlmodded-starter`
 
 ```sh
 mvn -Pdev package
-java -jar target/tlmodded-starter-0.1.4.jar --self-test
+java -jar target/tlmodded-starter-0.1.6.jar --self-test
 ```
 
 The classes target Java 8 bytecode so the first-stage runtime finder can run on older Java installations. Normal startup work and TLauncher itself are required to run under Java 21+.
@@ -32,7 +32,7 @@ The classes target Java 8 bytecode so the first-stage runtime finder can run on 
 ## Run
 
 ```sh
-java -jar target/tlmodded-starter-0.1.4.jar
+java -jar target/tlmodded-starter-0.1.6.jar
 ```
 
 Useful options:
@@ -53,7 +53,7 @@ Useful options:
 Use the following option to force one launch without JavaFX:
 
 ```sh
-java -jar target/tlmodded-starter-0.1.4.jar --no-javafx
+java -jar target/tlmodded-starter-0.1.6.jar --no-javafx
 ```
 
 `--no-javafx` removes every `javafx-*.jar` entry and JavaFX-specific module-opening argument from the active TLauncher command. It also sets `-Dtlmodded.noJavaFx=true`, allowing TLModLoader modules to detect that JavaFX is unavailable. The setting is **only for that run**: it does not delete JavaFX files and does not overwrite the complete saved TLauncher classpath.
@@ -197,6 +197,8 @@ Before launching, TLModded Starter examines every classified `javafx-*` JAR in t
 5. Saves the corrected classpath in `tlmodded-install.properties`, so later launches do not reuse the stale foreign classifier.
 
 The incompatible file is left on disk because it may belong to another installation or platform, but it is not placed on the active classpath. Offline startup uses the matching JAR when it is already present. If the matching JavaFX runtime is unavailable, the starter now falls back to a transient no-JavaFX launch rather than aborting startup. Use `--no-javafx` to select that behaviour immediately and skip JavaFX repair for the run.
+
+On 64-bit SPARC Solaris, SunOS, and illumos, the starter uses the [unofficial OpenJFX port](https://asbestosstar.egoism.jp/sparcsolarisports/openjfx/solaris/sparc64/25/) with Java 23 or newer. It downloads the base, controls, FXML, graphics, and Swing JARs and the supplied graphics natives over HTTPS, verifies pinned SHA-256 hashes, and caches them for offline use. The port does not include WebKit or media natives, so embedded web views and JavaFX media are not available. If the port cannot be prepared, startup falls back to no JavaFX. Other platforms retain their existing JavaFX selection.
 
 ## Security model
 

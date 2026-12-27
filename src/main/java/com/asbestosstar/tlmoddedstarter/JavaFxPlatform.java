@@ -21,7 +21,7 @@ final class JavaFxPlatform {
 		if (path == null || path.getFileName() == null)
 			return false;
 		String name = path.getFileName().toString().toLowerCase(Locale.ROOT);
-		return name.startsWith("javafx-") && name.endsWith(".jar");
+		return (name.startsWith("javafx-") || name.startsWith("javafx.")) && name.endsWith(".jar");
 	}
 
 	static Artifact parse(Path path) {

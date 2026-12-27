@@ -74,7 +74,7 @@ public final class TLModLoaderManager {
 				config.get("tlmodloader.mavenCentralBase", "https://repo1.maven.org/maven2/"));
 		String fabric = ensureTrailingSlash(config.get("tlmodloader.fabricMavenBase", "https://maven.fabricmc.net/"));
 		String asm = config.get("tlmodloader.asm.version", "9.10.1");
-		String mixin = config.get("tlmodloader.spongeMixin.version", "0.17.2+mixin.0.8.7");
+		String mixin = config.get("tlmodloader.spongeMixin.version", "0.17.3+mixin.0.8.7");
 		String extras = config.get("tlmodloader.mixinExtras.version", "0.5.4");
 		String accessWidener = config.get("tlmodloader.accessWidener.version", "2.1.0");
 
@@ -87,6 +87,10 @@ public final class TLModLoaderManager {
 		result.add(new MavenDependency("net.fabricmc", "sponge-mixin", mixin, fabric));
 		result.add(new MavenDependency("io.github.llamalad7", "mixinextras-common", extras, central));
 		result.add(new MavenDependency("net.fabricmc", "access-widener", accessWidener, fabric));
+		result.add(new MavenDependency("net.fabricmc", "fabric-loader",
+				config.get("tlmodloader.fabricLoader.version", "0.16.2"), fabric));
+		result.add(new MavenDependency("com.google.code.gson", "gson",
+				config.get("tlmodloader.gson.version", "2.13.2"), central));
 		return Collections.unmodifiableList(result);
 	}
 

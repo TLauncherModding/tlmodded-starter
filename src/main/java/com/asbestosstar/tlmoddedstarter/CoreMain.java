@@ -54,7 +54,7 @@ public final class CoreMain {
 			}
 
 			boolean allowUpdates = !offline && !options.isNoUpdates() && config.getBoolean("updates.enabled", true);
-			TLauncherManager tlauncher = new TLauncherManager(paths, config, http, i18n);
+			TLauncherManager tlauncher = new TLauncherManager(paths, config, http, i18n, runtime.getMajorVersion());
 			TLauncherInstallation installation = tlauncher.prepare(offline, allowUpdates, options.isNoJavaFx());
 			TLModLoaderManager modLoader = new TLModLoaderManager(paths, config, http);
 			TLModLoaderInstallation modLoaderInstallation = modLoader.prepare(offline);

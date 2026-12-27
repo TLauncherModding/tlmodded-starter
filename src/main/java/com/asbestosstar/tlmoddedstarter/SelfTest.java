@@ -96,9 +96,12 @@ public final class SelfTest {
 			assertEquals("original.Main", unmodded.get(unmoddedCp + 2), "original main class when disabled");
 
 			List<TLModLoaderManager.MavenDependency> dependencies = TLModLoaderManager.dependencies(config);
-			assertEquals(8, dependencies.size(), "TLModLoader dependency count");
+			assertEquals(10, dependencies.size(), "TLModLoader dependency count");
 			assertEquals("asm", dependencies.get(0).getArtifact(), "first TLModLoader dependency");
-			assertEquals("access-widener", dependencies.get(7).getArtifact(), "last TLModLoader dependency");
+			assertEquals("access-widener", dependencies.get(7).getArtifact(), "access widener dependency");
+			assertEquals("fabric-loader", dependencies.get(8).getArtifact(), "Fabric Loader runtime dependency");
+			assertEquals("gson", dependencies.get(9).getArtifact(), "Gson runtime dependency");
+			assertEquals("1.0.3", config.get("tlmodloader.version"), "default TLModLoader release");
 		} finally {
 			if (previousHome == null)
 				System.clearProperty("user.home");
@@ -109,6 +112,10 @@ public final class SelfTest {
 	}
 
 	private static void testJavaFxClassifierSelection() {
+		assertTrue(SolarisSparcJavaFx.supports(Platform.SOLARIS, "sparcv9"), "Solaris SPARC V9 port");
+		assertTrue(SolarisSparcJavaFx.supports(Platform.SOLARIS, "sparc64"), "Solaris SPARC64 port");
+		assertTrue(!SolarisSparcJavaFx.supports(Platform.SOLARIS, "amd64"), "no port on Solaris x64");
+		assertTrue(!SolarisSparcJavaFx.supports(Platform.LINUX, "sparc64"), "no port on Linux SPARC64");
 		JavaFxPlatform.Artifact artifact = JavaFxPlatform
 				.parse(java.nio.file.Paths.get("javafx-graphics-21.0.11-win.jar"));
 		assertTrue(artifact != null, "JavaFX classifier parsing");
