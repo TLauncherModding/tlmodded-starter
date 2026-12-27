@@ -2,8 +2,11 @@ package com.asbestosstar.tlmoddedstarter;
 
 import java.awt.GraphicsEnvironment;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Paths;
+import java.nio.file.StandardOpenOption;
+import java.util.function.Consumer;
 import javax.swing.JOptionPane;
 
 /** Java 21+ orchestration core. */
@@ -12,7 +15,7 @@ public final class CoreMain {
 	}
 
 	public static void main(String[] args) {
-		int exit = run(args, CoreMain::signalStartupFinished);
+		int exit = run(args, CoreMain::signalStartupFinished, CoreMain::signalLauncherVersion);
 		if (exit != 0)
 			System.exit(exit);
 	}
@@ -28,7 +31,19 @@ public final class CoreMain {
 		}
 	}
 
-	static int run(String[] args, Runnable startupFinished) {
+	private static void signalLauncherVersion(String version) {
+		String marker = System.getProperty(BootstrapMain.STARTUP_MARKER);
+		if (marker != null) {
+			try {
+				Files.write(Paths.get(marker), (version + "\n").getBytes(StandardCharsets.UTF_8),
+						StandardOpenOption.WRITE, StandardOpenOption.TRUNCATE_EXISTING);
+			} catch (IOException | RuntimeException e) {
+				Log.error("Could not signal TLauncher version", e);
+			}
+		}
+	}
+
+	static int run(String[] args, Runnable startupFinished, Consumer<String> launcherVersion) {
 		CliOptions options = CliOptions.parse(args);
 		AppPaths paths = AppPaths.detect(options.getConfigPath());
 		StarterConfig config = null;
@@ -69,7 +84,8 @@ public final class CoreMain {
 
 			boolean allowUpdates = !offline && !options.isNoUpdates() && config.getBoolean("updates.enabled", true);
 			TLauncherManager tlauncher = new TLauncherManager(paths, config, http, i18n, runtime.getMajorVersion());
-			TLauncherInstallation installation = tlauncher.prepare(offline, allowUpdates, options.isNoJavaFx());
+			TLauncherInstallation installation = tlauncher.prepare(offline, allowUpdates, options.isNoJavaFx(),
+					launcherVersion);
 			TLModLoaderManager modLoader = new TLModLoaderManager(paths, config, http);
 			TLModLoaderInstallation modLoaderInstallation = modLoader.prepare(offline);
 			return new Launcher(paths, config, runtime).launch(installation, modLoaderInstallation,

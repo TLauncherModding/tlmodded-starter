@@ -1,6 +1,9 @@
 package com.asbestosstar.tlmoddedstarter;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
@@ -45,7 +48,7 @@ public final class BootstrapMain {
 			Log.info("Using " + runtime);
 			int currentMajor = VersionUtil.javaMajor(System.getProperty("java.version"));
 			if (currentMajor >= finder.getMinimum()) {
-				return CoreMain.run(args, splash::close);
+				return CoreMain.run(args, splash::close, splash::setLauncherVersion);
 			}
 			return relaunch(runtime, args, splash);
 		} catch (Throwable e) {
@@ -80,7 +83,21 @@ public final class BootstrapMain {
 		builder.inheritIO();
 		Process child = builder.start();
 		if (marker != null) {
-			while (Files.exists(marker)) {
+			String shownVersion = "";
+			while (true) {
+				try {
+					String version = new String(Files.readAllBytes(marker), StandardCharsets.UTF_8);
+					// Ignore empty or incomplete records while the child rewrites the marker.
+					if (version.endsWith("\n") && !version.equals(shownVersion)) {
+						shownVersion = version;
+						splash.setLauncherVersion(version);
+					}
+				} catch (NoSuchFileException e) {
+					break;
+				} catch (IOException e) {
+					// An optional splash must not interrupt the launcher process.
+					break;
+				}
 				if (child.waitFor(100, TimeUnit.MILLISECONDS))
 					return child.exitValue();
 			}

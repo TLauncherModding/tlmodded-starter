@@ -21,6 +21,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 import java.util.Set;
+import java.util.function.Consumer;
 
 /**
  * Locates an existing TLauncher installation or bootstraps one from its public
@@ -53,11 +54,17 @@ public final class TLauncherManager {
 
 	public TLauncherInstallation prepare(boolean offline, boolean allowUpdates, boolean forceNoJavaFx)
 			throws IOException {
+		return prepare(offline, allowUpdates, forceNoJavaFx, version -> { });
+	}
+
+	TLauncherInstallation prepare(boolean offline, boolean allowUpdates, boolean forceNoJavaFx,
+			Consumer<String> launcherVersion) throws IOException {
 		Files.createDirectories(paths.getWorkDirectory());
 		ensureCompatibilityFiles();
 
 		TLauncherInstallation configured = fromExplicitConfiguration();
 		if (configured != null) {
+			launcherVersion.accept(configured.getVersion());
 			configured = normaliseForPlatform(configured, offline, forceNoJavaFx);
 			ensureStarterJson(configured.getVersion());
 			return configured;
@@ -66,8 +73,10 @@ public final class TLauncherManager {
 		TLauncherInstallation existing = TLauncherInstallation.load(paths.getInstallMetadata());
 		if (existing == null)
 			existing = discoverExisting();
-		if (existing != null)
+		if (existing != null) {
+			launcherVersion.accept(existing.getVersion());
 			existing = normaliseForPlatform(existing, offline, forceNoJavaFx);
+		}
 
 		if (offline) {
 			if (existing == null)
@@ -90,19 +99,19 @@ public final class TLauncherManager {
 		TLauncherDescriptor remote = fetchDescriptor();
 		if (existing == null) {
 			Log.info("No existing TLauncher installation was found; installing " + remote.getAppVersion());
-			return install(remote, forceNoJavaFx);
+			return install(remote, forceNoJavaFx, launcherVersion);
 		}
 
 		if (pinned && !remote.getAppVersion().equals(existing.getVersion())) {
 			Log.info("Installing explicitly selected TLauncher build " + remote.getAppVersion());
-			return install(remote, forceNoJavaFx);
+			return install(remote, forceNoJavaFx, launcherVersion);
 		}
 
 		if (VersionUtil.compare(remote.getAppVersion(), existing.getVersion()) > 0) {
 			OptionalUpdatePrompter.Choice choice = prompts.prompt("tlauncher", "TLauncher", existing.getVersion(),
 					remote.getAppVersion());
 			if (choice == OptionalUpdatePrompter.Choice.UPDATE)
-				return install(remote, forceNoJavaFx);
+				return install(remote, forceNoJavaFx, launcherVersion);
 		}
 		ensureStarterJson(existing.getVersion());
 		return existing;
@@ -191,7 +200,9 @@ public final class TLauncherManager {
 		throw last == null ? new IOException("No TLauncher repositories configured") : last;
 	}
 
-	private TLauncherInstallation install(TLauncherDescriptor descriptor, boolean forceNoJavaFx) throws IOException {
+	private TLauncherInstallation install(TLauncherDescriptor descriptor, boolean forceNoJavaFx,
+			Consumer<String> launcherVersion) throws IOException {
+		launcherVersion.accept(descriptor.getAppVersion());
 		Log.info("Installing TLauncher " + descriptor.getAppVersion() + " without downloading its Java runtime");
 		List<Path> appFiles = downloadRepo(descriptor.getAppFileRepo());
 		TLauncherDescriptor.Repo dependencies = downloadManifestRepo(descriptor.getAppDependencies(), "dependencies",

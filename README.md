@@ -216,9 +216,9 @@ On 64-bit SPARC Solaris, SunOS, and illumos, the starter uses the [unofficial Op
 
 ## Publishing on GitHub
 
-After merging the release workflow and version bump, push a `v<version>` tag matching the version in `pom.xml`. GitHub Actions builds and tests the Starter, then attaches `tlmodded-starter-<version>.jar` to the release.
+After merging the release changes, tag the commit whose `pom.xml` contains the matching version. For this release, run `git tag v0.1.10 <release-commit>` and `git push origin v0.1.10`. GitHub Actions builds and tests the Starter on Linux, then attaches `tlmodded-starter-0.1.10.jar` to the release. Rerunning the old `v0.1.9` workflow will not fix it: that tag points to a commit with Maven version `0.1.8`.
 
-Publish the TLModLoader version pinned by Starter **first**. For Starter `v0.1.8`, confirm that `tlmodloader-1.0.5.jar` is downloadable from TLModLoader release `v1.0.5` before pushing the Starter tag. A fresh installation requires that asset.
+Publish the TLModLoader version pinned by Starter **first**. For Starter `v0.1.10`, confirm that `tlmodloader-1.0.5.jar` is downloadable from TLModLoader release `v1.0.5` before pushing the Starter tag. A fresh installation requires that asset.
 
 ## Project status
 
