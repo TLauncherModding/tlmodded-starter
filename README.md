@@ -24,7 +24,7 @@ Repository target: `https://github.com/TLauncherModding/tlmodded-starter`
 
 ```sh
 mvn -Pdev package
-java -jar target/tlmodded-starter-0.1.6.jar --self-test
+java -jar target/tlmodded-starter-0.1.7.jar --self-test
 ```
 
 The classes target Java 8 bytecode so the first-stage runtime finder can run on older Java installations. Normal startup work and TLauncher itself are required to run under Java 21+.
@@ -32,7 +32,7 @@ The classes target Java 8 bytecode so the first-stage runtime finder can run on 
 ## Run
 
 ```sh
-java -jar target/tlmodded-starter-0.1.6.jar
+java -jar target/tlmodded-starter-0.1.7.jar
 ```
 
 Useful options:
@@ -53,7 +53,7 @@ Useful options:
 Use the following option to force one launch without JavaFX:
 
 ```sh
-java -jar target/tlmodded-starter-0.1.6.jar --no-javafx
+java -jar target/tlmodded-starter-0.1.7.jar --no-javafx
 ```
 
 `--no-javafx` removes every `javafx-*.jar` entry and JavaFX-specific module-opening argument from the active TLauncher command. It also sets `-Dtlmodded.noJavaFx=true`, allowing TLModLoader modules to detect that JavaFX is unavailable. The setting is **only for that run**: it does not delete JavaFX files and does not overwrite the complete saved TLauncher classpath.
@@ -94,7 +94,7 @@ tlauncher.appArgs=
 tlauncher.javafxRepositoryBases=https://repo1.maven.org/maven2/
 
 tlmodloader.enabled=true
-tlmodloader.version=1.0.1
+tlmodloader.version=1.0.4
 tlmodloader.url=https://repo1.maven.org/maven2/com/asbestosstar/tlmodloader/${version}/tlmodloader-${version}.jar
 tlmodloader.wrapperMainClass=com.asbestosstar.tlmodloader.TLLaunchWrapper
 tlmodloader.mavenCentralBase=https://repo1.maven.org/maven2/

@@ -20,7 +20,7 @@ import java.util.Properties;
  */
 public final class StarterConfig {
 	public static final String STARTER_VERSION = "0.1.6";
-	public static final String DEFAULT_TLMODLOADER_VERSION = "1.0.3";
+	public static final String DEFAULT_TLMODLOADER_VERSION = "1.0.4";
 	public static final String DEFAULT_TLMODLOADER_URL = "https://repo1.maven.org/maven2/com/asbestosstar/tlmodloader/${version}/tlmodloader-${version}.jar";
 
 	private final Path path;

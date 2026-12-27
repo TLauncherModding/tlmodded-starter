@@ -101,7 +101,7 @@ public final class SelfTest {
 			assertEquals("access-widener", dependencies.get(7).getArtifact(), "access widener dependency");
 			assertEquals("fabric-loader", dependencies.get(8).getArtifact(), "Fabric Loader runtime dependency");
 			assertEquals("gson", dependencies.get(9).getArtifact(), "Gson runtime dependency");
-			assertEquals("1.0.3", config.get("tlmodloader.version"), "default TLModLoader release");
+			assertEquals("1.0.4", config.get("tlmodloader.version"), "default TLModLoader release");
 		} finally {
 			if (previousHome == null)
 				System.clearProperty("user.home");
